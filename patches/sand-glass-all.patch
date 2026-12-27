@@ -115,10 +115,10 @@ index f749d90..48e585a 100644
                      QBitmap mask = QBitmap::fromImage(loadedImage.createAlphaMask());
 diff --git a/src/output/qtwidgets/GlassWindow.h b/src/output/qtwidgets/GlassWindow.h
 new file mode 100644
-index 0000000..edb43f7
+index 0000000..8abca62
 --- /dev/null
 +++ b/src/output/qtwidgets/GlassWindow.h
-@@ -0,0 +1,1603 @@
+@@ -0,0 +1,1617 @@
 +// SPDX-License-Identifier: LGPL-2.1-only OR LGPL-3.0-only
 +// Sand Glass main windows: one pane of blurred glass (title bar included) with the
 +// central widget on an opaque sand sheet. The current place in a KFilePlacesView
@@ -166,6 +166,8 @@ index 0000000..edb43f7
 +// Colours of the glass and the sheet, read from glass.ini next to the style's images.
 +struct GlassSkin {
 +    QColor glassTop, glassMiddle, glassBottom, shine, edge, sheetTop, sheetBottom, sheetEdge, shade, ink, sheetInk, heading, pill, pearl, pearlRim, auroraA, auroraB, terminal, wash;
++    // what glows, fills up or lies in shade; the same for day and night unless glass.ini says otherwise
++    QColor focusEdge, focusFill, groove, waterA, waterB, waterC, waterD, loud, diskA, diskB, diskC, diskFull, diskGlow, lampGlow, lampHalo, lampA, lampB, lampC, dusk, buttonShade, buttonHot, closeHot, buttonInk, shadow;
 +
 +    static GlassSkin load(const QString &path)
 +    {
@@ -177,7 +179,19 @@ index 0000000..edb43f7
 +                get("sheetTop", "#f6efe3"), get("sheetBottom", "#eee2d1"), get("sheetEdge", "#cdfffefa"), get("shade", "#06103028"), get("ink", "#162826"),
 +                get("sheetInk", "#3e362c"), get("heading", "#1a302d"), get("pill", "#ffffff"), get("pearl", "#ffffff"), get("pearlRim", "#deece4"),
 +                get("auroraA", "#00000000"), get("auroraB", "#00000000"),
-+                get("terminal", "#d0f6efe3"), get("wash", "#43aebb")};
++                get("terminal", "#d0f6efe3"), get("wash", "#43aebb"),
++                get("focusEdge", "#5f43a0b2"), get("focusFill", "#1043aebb"), get("groove", "#82020c0d"), get("waterA", "#3e7aa0"),
++                get("waterB", "#43aebb"), get("waterC", "#5fbdb0"), get("waterD", "#8fd0a6"), get("loud", "#e8c87a"),
++                get("diskA", "#3e86a6"), get("diskB", "#44aeb6"), get("diskC", "#84c498"), get("diskFull", "#ec967a"),
++                get("diskGlow", "#2250c8d2"), get("lampGlow", "#963cbecd"), get("lampHalo", "#4650c8d2"), get("lampA", "#8cc8a0"),
++                get("lampB", "#3aaab2"), get("lampC", "#2c6e96"), get("dusk", "#80031113"), get("buttonShade", "#1a143632"),
++                get("buttonHot", "#78cdcd"), get("closeHot", "#ec967a"), get("buttonInk", "#d21e3432"), get("shadow", "#0a2220")};
++    }
++
++    static QColor faded(QColor color, int alpha)
++    {
++        color.setAlpha(alpha);
++        return color;
 +    }
 +};
 +
@@ -272,8 +286,8 @@ index 0000000..edb43f7
 +            }
 +            painter->save();
 +            painter->setRenderHint(QPainter::Antialiasing);
-+            painter->setPen(QPen(QColor(67, 160, 178, 95), 1));
-+            painter->setBrush(QColor(67, 174, 187, 16));
++            painter->setPen(QPen(m_skin.focusEdge, 1));
++            painter->setBrush(m_skin.focusFill);
 +            painter->drawRoundedRect(QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5), 10, 10);
 +            painter->restore();
 +            return true;
@@ -536,7 +550,7 @@ index 0000000..edb43f7
 +            }
 +            p.setClipRegion(bar);
 +        }
-+        p.setBrush(QColor(2, 12, 13, 130));
++        p.setBrush(m_skin.groove);
 +        p.drawRoundedRect(groove, 2.5, 2.5);
 +        const double span = slider->maximum() - slider->minimum();
 +        const double part = span > 0 ? std::clamp((slider->sliderPosition() - slider->minimum()) / span, 0.0, 1.0) : 0;
@@ -544,11 +558,11 @@ index 0000000..edb43f7
 +            return true;
 +        }
 +        QLinearGradient water(groove.topLeft(), groove.topRight()); // cold to warm: further along reads as warmer
-+        water.setColorAt(0, QColor(0x3e, 0x7a, 0xa0));
-+        water.setColorAt(0.5, QColor(0x43, 0xae, 0xbb));
-+        water.setColorAt(volume ? 0.8 : 1, volume ? QColor(0x5f, 0xbd, 0xb0) : QColor(0x8f, 0xd0, 0xa6));
++        water.setColorAt(0, m_skin.waterA);
++        water.setColorAt(0.5, m_skin.waterB);
++        water.setColorAt(volume ? 0.8 : 1, volume ? m_skin.waterC : m_skin.waterD);
 +        if (volume) {
-+            water.setColorAt(1, QColor(0xe8, 0xc8, 0x7a)); // louder than 100 %
++            water.setColorAt(1, m_skin.loud); // louder than 100 %
 +        }
 +        QRectF done = groove;
 +        done.setWidth(groove.width() * part);
@@ -762,13 +776,13 @@ index 0000000..edb43f7
 +        painter->drawRoundedRect(tube, 2.5, 2.5);
 +        QRectF water = tube.adjusted(0.5, 0.5, -0.5, -0.5);
 +        QLinearGradient fill(water.topLeft(), water.topRight());
-+        fill.setColorAt(0, QColor(62, 134, 166));
-+        fill.setColorAt(0.45, QColor(68, 174, 182));
-+        fill.setColorAt(0.85, QColor(132, 196, 152));
-+        fill.setColorAt(1, QColor(236, 150, 122));
++        fill.setColorAt(0, m_skin.diskA);
++        fill.setColorAt(0.45, m_skin.diskB);
++        fill.setColorAt(0.85, m_skin.diskC);
++        fill.setColorAt(1, m_skin.diskFull);
 +        water.setWidth(std::max(water.width() * used, 5.0));
 +        painter->setPen(Qt::NoPen);
-+        painter->setBrush(QColor(80, 200, 210, 34)); // it glows a little
++        painter->setBrush(m_skin.diskGlow); // it glows a little
 +        painter->drawRoundedRect(water.adjusted(-1.5, -1.5, 1.5, 1.5), 4, 4);
 +        painter->setBrush(fill);
 +        painter->drawRoundedRect(water, 2, 2);
@@ -1151,19 +1165,19 @@ index 0000000..edb43f7
 +        return tab;
 +    }
 +
-+    static void lamp(QPainter *p, const QPointF &c)
++    void lamp(QPainter *p, const QPointF &c) const
 +    {
 +        p->setPen(Qt::NoPen);
 +        QRadialGradient glow(c, 10);
-+        glow.setColorAt(0, QColor(60, 190, 205, 150));
-+        glow.setColorAt(0.45, QColor(80, 200, 210, 70));
-+        glow.setColorAt(1, QColor(80, 200, 210, 0));
++        glow.setColorAt(0, m_skin.lampGlow);
++        glow.setColorAt(0.45, m_skin.lampHalo);
++        glow.setColorAt(1, GlassSkin::faded(m_skin.lampHalo, 0));
 +        p->setBrush(glow);
 +        p->drawEllipse(c, 10, 10);
 +        QLinearGradient orb(c - QPointF(0, 4), c + QPointF(0, 4));
-+        orb.setColorAt(0, QColor(140, 200, 160));
-+        orb.setColorAt(0.5, QColor(58, 170, 178));
-+        orb.setColorAt(1, QColor(44, 110, 150));
++        orb.setColorAt(0, m_skin.lampA);
++        orb.setColorAt(0.5, m_skin.lampB);
++        orb.setColorAt(1, m_skin.lampC);
 +        p->setBrush(orb);
 +        p->drawEllipse(c, 4, 4);
 +        p->setBrush(QColor(255, 255, 255, 205));
@@ -1382,9 +1396,9 @@ index 0000000..edb43f7
 +        if (!bare(window)) {
 +            if (m_skin.ink.lightness() > 128) { // light letters: over a white window they need darker glass behind them
 +                QLinearGradient dusk(0, 0, 0, TitleHeight + 30);
-+                dusk.setColorAt(0, QColor(3, 17, 19, 128));
-+                dusk.setColorAt(0.5, QColor(3, 17, 19, 124));
-+                dusk.setColorAt(1, QColor(3, 17, 19, 0));
++                dusk.setColorAt(0, m_skin.dusk);
++                dusk.setColorAt(0.5, GlassSkin::faded(m_skin.dusk, m_skin.dusk.alpha() * 31 / 32));
++                dusk.setColorAt(1, GlassSkin::faded(m_skin.dusk, 0));
 +                p.setPen(Qt::NoPen);
 +                p.setBrush(dusk);
 +                p.save();
@@ -1463,7 +1477,7 @@ index 0000000..edb43f7
 +        for (int i = isDialog(window) ? 2 : 0; i < 3; ++i) {
 +            const QRectF r = buttonRect(window, i);
 +            p.setPen(Qt::NoPen);
-+            p.setBrush(QColor(20, 54, 50, 26));
++            p.setBrush(m_skin.buttonShade);
 +            p.drawEllipse(r.adjusted(-0.5, 0.5, 0.5, 1.5));
 +            QRadialGradient pearl(r.center() - QPointF(1.5, 2.5), r.width() * 0.8);
 +            const bool hot = m_hovered == i;
@@ -1472,11 +1486,11 @@ index 0000000..edb43f7
 +            QColor rim = m_skin.pearlRim;
 +            rim.setAlpha(active ? 225 : 140);
 +            pearl.setColorAt(0, core);
-+            pearl.setColorAt(1, hot && i == 2 ? QColor(236, 150, 122) : hot ? QColor(120, 205, 205) : rim);
++            pearl.setColorAt(1, hot && i == 2 ? m_skin.closeHot : hot ? m_skin.buttonHot : rim);
 +            p.setBrush(pearl);
 +            p.drawEllipse(r);
 +            if (hot) {
-+                p.setPen(QPen(QColor(30, 52, 50, 210), 1.3, Qt::SolidLine, Qt::RoundCap));
++                p.setPen(QPen(m_skin.buttonInk, 1.3, Qt::SolidLine, Qt::RoundCap));
 +                const QPointF c = r.center();
 +                if (i == 0) {
 +                    p.drawLine(c + QPointF(-2.6, 0), c + QPointF(2.6, 0));
@@ -1672,7 +1686,7 @@ index 0000000..edb43f7
 +        }
 +    }
 +
-+    static KWindowShadow *makeShadow(QObject *parent)
++    KWindowShadow *makeShadow(QObject *parent) const
 +    {
 +        constexpr int pad = 34;
 +        constexpr int corner = pad + 20;
@@ -1685,7 +1699,7 @@ index 0000000..edb43f7
 +        p.setPen(Qt::NoPen);
 +        for (int i = pad - 8; i > 0; --i) {
 +            const double t = 1.0 - double(i) / (pad - 8);
-+            p.setBrush(QColor(10, 34, 32, int(1 + 9 * t * t)));
++            p.setBrush(GlassSkin::faded(m_skin.shadow, int(1 + 9 * t * t)));
 +            p.drawRoundedRect(body.adjusted(-i, -i + 8, i, i + 8), Radius + i, Radius + i);
 +        }
 +        p.setCompositionMode(QPainter::CompositionMode_Clear);

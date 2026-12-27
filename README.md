@@ -92,6 +92,7 @@ No root is needed except for the login screen: everything lives in `~/.local` an
 - Black screen: Ctrl+Alt+F3, log in, `sg-rescue` (or `sg-rescue plain`), `reboot`.
 
 ## Change it
+- Another colour: `./tint.py '#8b5cf6' ~/.local/share/union/styles/sand-glass-night` turns the window style, with nothing to compile; reopen an app to see it. Needs `python-numpy` and `python-pillow`. Single colours are in `glass.ini`. Icons, cursors, panel and title bars keep theirs.
 - The stone is too speckled or too plain? `SPECKS` in `make_assets.py`, then the scripts below.
 - `./try dolphin` opens one app in the theme from this folder, the desktop stays as it is.
 - `GLASS=1 bench/run OUT.png WALLPAPER -- ./try APP` photographs it in a hidden KWin with its own settings. Off-screen grabs hide compositor problems. `XWAYLAND=1` for X11 apps. Never run a nested `kwin_wayland` on the real `~/.config`.
