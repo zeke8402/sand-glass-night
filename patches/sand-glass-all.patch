@@ -115,10 +115,10 @@ index f749d90..48e585a 100644
                      QBitmap mask = QBitmap::fromImage(loadedImage.createAlphaMask());
 diff --git a/src/output/qtwidgets/GlassWindow.h b/src/output/qtwidgets/GlassWindow.h
 new file mode 100644
-index 0000000..8abca62
+index 0000000..cf30fd7
 --- /dev/null
 +++ b/src/output/qtwidgets/GlassWindow.h
-@@ -0,0 +1,1617 @@
+@@ -0,0 +1,1623 @@
 +// SPDX-License-Identifier: LGPL-2.1-only OR LGPL-3.0-only
 +// Sand Glass main windows: one pane of blurred glass (title bar included) with the
 +// central widget on an opaque sand sheet. The current place in a KFilePlacesView
@@ -157,6 +157,8 @@ index 0000000..8abca62
 +#include <QIcon>
 +#include <QLabel>
 +#include <QStorageInfo>
++#include <QTextEdit>
++#include <QPlainTextEdit>
 +#include <thread>
 +#include <utility>
 +#include <QToolBar>
@@ -256,6 +258,10 @@ index 0000000..8abca62
 +                plain.setColor(QPalette::AlternateBase, stripe);
 +                w->setPalette(plain);
 +            }
++        } else if (auto *text = qobject_cast<QAbstractScrollArea *>(widget);
++                   text && (qobject_cast<QTextEdit *>(text) || qobject_cast<QPlainTextEdit *>(text)) && text->frameShape() != QFrame::NoFrame) {
++            clearBase(text); // the stylesheet draws the field, the box would lay the system's colour over it
++            clearBase(text->viewport());
 +        } else if (isVlc()) {
 +            tidyVlc(widget);
 +        } else if (widget->inherits("KFilePlacesView")) {

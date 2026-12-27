@@ -117,3 +117,8 @@ scrollareacorner { background: none; }
 .inactive toolbar, .inactive toolbar.header, .inactive toolbar.footer, .inactive menubar, .inactive statusbar, .inactive dockwidget, .inactive splitter, .inactive titlebar {
     background: none; background-color: var(--clear); border: 1px solid var(--clear); border-color: var(--clear);
 }
+/* Column headers (Dolphin's details view, tables): a faint strip of the sheet itself, not a bar in the system's colour */
+headerviewdelegate {
+    background-color: rgba(62, 54, 44, 0.06); border: none; border-bottom: 1px solid rgba(62, 54, 44, 0.16);
+    &:disabled { background-color: rgba(62, 54, 44, 0.06); border: none; border-bottom: 1px solid rgba(62, 54, 44, 0.16); } /* Dolphin draws the ends of its header as disabled columns */
+}
